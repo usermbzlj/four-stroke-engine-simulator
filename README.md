@@ -80,13 +80,25 @@
 - **换新活塞连杆**（读数栏）：把台架上磨出来的活塞损伤和连杆疲劳清零，不改规格、不花钱。
 - **拆机报告**：坏了以后告诉你为什么，并能一键按他的建议改好再换零件。
 
+## 怎么跑起来
+
+需要先装好 Node.js（20 或更新的版本）。
+
+- **Windows**：双击 `start.bat`。第一次会自动装依赖，然后在浏览器里打开 http://localhost:3000 。关掉那个黑色窗口（或按 `Ctrl+C`）就停了。
+- **其他系统，或者想用命令行**：
+
+  ```bash
+  npm install        # 只有第一次需要
+  npm run dev        # 然后用浏览器打开 http://localhost:3000
+  ```
+
 ## 开发
 
 ```bash
-npm install
-npm run dev        # http://localhost:3000
 npm run check      # 类型检查 + lint + 测试
-npm run build
+npm run build      # 类型检查后打包到 dist/
+npm run preview    # 在本机预览打包好的 dist/
+npm run deploy     # 打包，再把 dist/ 发布到 gh-pages 分支（GitHub Pages 用的那个分支）；会改动线上内容
 npm run bench      # 无界面跑各预设：起动、怠速、空轰、全油门扭矩表、点火角扫描
 npm run jobs       # 每张工单：原样必须不及格，参考解必须拿到星（可加工单 id 过滤）
 npm run goals      # 把每张工单交给老周（体检、标定、对症、整车、细调、复核），从客户原车开始，看他能拿几颗星
