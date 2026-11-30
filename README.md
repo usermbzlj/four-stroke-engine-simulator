@@ -52,7 +52,7 @@
 | 改装单 / ECU / 整车 / 测功 / 车库 | `Q` / `W` / `A` / `E` / `G`，`Esc` 收起 |
 | 台架 ↔ 赛道 | `T` |
 | 赛道：开跑 / 放弃 / 换挡 | `Enter` / `Esc` / `↑` `↓`（「我来骑」时） |
-| 发动机画面暂停 / 逐度转曲轴 | `P`，`←` `→`（`Shift` 每次 10°），或在画面上拖动 |
+| 发动机画面暂停 / 手动转曲轴 | `P`，`←` `→`（每次 2°，按住 `Shift` 每次 10°），或在画面上拖动 |
 | 零件标注 | `L` |
 | 换新零件 | `R`（发动机坏了以后） |
 | 全部按键 | `?` |
@@ -111,18 +111,23 @@ npm run render     # 把一段起动到收油的过程渲染成 out/*.wav，并�
 src/
   sim/      物理内核（纯 TS）：config 参数、ECU 表与派生量，core 曲轴转角求解器（含涡轮、相位器、喷油嘴、油膜），
             vehicle 离合器、变速箱、轮胎滑移、重心转移和抬头，race 计时项目与车手，snapshot 给界面的快照
-  audio/    synth 声音合成，dsp 基础滤波器，runner 内核+合成器+消息协议，
+  audio/    synth 声音合成，dsp 基础滤波器，runner 内核+合成器，protocol 消息协议，
             engine.worklet 在音频线程里按采样率运行，host 主线程宿主（无音频时退回主线程静音运行）
   state/    zustand：benchStore（持久化的发动机/ECU/台架/测功曲线），liveStore（快照、平滑读数、示功图、事件），
-            controlStore（操作输入），uiStore（抽屉、正在调的参数和改动前基线），engineLink（连接宿主、测功记录、自动扫转速）
+            controlStore（操作输入），uiStore（抽屉、正在调的参数和改动前基线），raceStore（赛道上排好的项目、上次成绩、最好成绩和影子），
+            viewStore（发动机画面的快慢和暂停），engineLink（连接宿主、测功记录、自动扫转速）
   game/     工单：acceptance 验收流程（纯函数，跑在 Worker 里），jobs 工单与判星，parts 零件价目，career 车库的钱、声望、解锁和奖牌，
             session 工单/自由台架切换与验收调度，store 进度与草稿持久化，solutions 参考解
   mentor/   老周：advice 装配体检和拆机复盘，tuner 自动标定（只依赖台架接口，可无界面测试），
             goals 目标与打分，engineer/ 工程师流程（诊断、逐点标定任务、对症、整车、复核），search 细调用的模式搜索，
             pool Worker 池（验收、计时项目、标定任务），quest 目标任务的调度，autopilot 熄火托管，raceCoach 赛道点评，
-            brain 盯盘、救场、课程和实机调校，voice 台词，params 参数讲解，lessons 入门课程
+            brain 盯盘、救场、课程和实机调校，voice 台词，params 参数讲解，lessons 入门课程，
+            replay/ 无界面回放台（用脚本扮演玩家，记录老周说了什么、做了什么，供测试用）
   ui/       剖面图、赛道、转速表、读数、示波器、ECU 表格编辑器、抽屉面板、车库、失效报告；ui/job 工单卡、工单列表、验收对话框
-scripts/    bench、jobs、goals、render
+scripts/    bench、jobs、goals、render 对应上面四条命令；goal-worker 是 goals 用的后台线程；accept 把各预设按验收流程跑一遍并打印结果；
+            deploy-pages 是 `npm run deploy` 用的发布脚本
 ```
+
+测试文件和代码放在一起，名字是 `*.test.ts`，`npm run check` 会一起跑。
 
 内核以单区缸内模型为核心：质量和能量守恒、可压缩孔口流动的气门和节气门、带惯性的进气道和排气头段气柱、Wiebe 燃烧、Livengood-Wu 爆震积分、Woschni 传热、Chen-Flynn 摩擦、飞轮动力学。它在 AudioWorklet 里每个音频采样推进一次（必要时细分到每步不超过 0.6° 曲轴转角）。排气门的瞬时质量流量驱动排气管波导，最后得到你听到的声音。
